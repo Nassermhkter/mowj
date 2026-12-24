@@ -84,9 +84,7 @@
     "vaul": "^1.1.2",
     "wouter": "^3.3.5",
     "zod": "^4.6.7",
-    "@supabase/supabase-js": "^2.90.0",
-    "firebase": "^13.5.1",
-    "@firebase/eslint-plugin-security-rules": "^0.0.2"
+    "@supabase/supabase-js": "^2.90.0"
   },
   "devDependencies": {
     "@builder.io/vite-plugin-jsx-loc": "^0.1.1",
