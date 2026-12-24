@@ -1,4 +1,4 @@
-import { useFirebaseAuth } from "@/lib/firebase/auth";
+import { useSupabaseAuth } from "@/lib/firebase/auth";
 import { friendlyErrorMessage } from "@/lib/firebase/errors";
 import { updateOwnProfileName } from "@/lib/firebase/services";
 import type { UserRole } from "@/lib/firebase/types";
@@ -16,7 +16,7 @@ const PERMISSION_ROWS: { cap: string; roles: UserRole[] }[] = [
 ];
 
 export function ProfileSection({ role }: { role: UserRole }) {
-  const { firebaseUser, profile, sendResetEmail, logout, refreshProfile } = useFirebaseAuth();
+  const { firebaseUser, profile, sendResetEmail, logout, refreshProfile } = useSupabaseAuth();
   const [name, setName] = useState(profile?.name ?? firebaseUser?.displayName ?? "");
   const [saving, setSaving] = useState(false);
   const [resetting, setResetting] = useState(false);
@@ -106,7 +106,7 @@ export function ProfileSection({ role }: { role: UserRole }) {
       <section className="rounded-[24px] border border-ink/10 bg-paper p-5 sm:p-6">
         <h2 className="mb-2 font-display text-[22px]">إجراءات الأمان</h2>
         <p className="mb-4 text-[14px] text-ink-soft">
-          اطلب رابط إعادة تعيين كلمة المرور عبر Firebase (في حال تفعيل تسجيل الدخول بالبريد وكلمة المرور) أو سجّل الخروج من هذا الجهاز.
+          اطلب رابط إعادة تعيين كلمة المرور عبر Supabase (في حال تفعيل تسجيل الدخول بالبريد وكلمة المرور) أو سجّل الخروج من هذا الجهاز.
         </p>
         <div className="flex flex-wrap gap-3">
           <button
