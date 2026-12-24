@@ -112,7 +112,7 @@ export function TeamSection({
     <div className="space-y-6">
       <SectionHeader
         title="الفريق والصلاحيات"
-        description="تحكم كامل خاص بالمالك ومحمي بقواعد أمان Firestore. التسجيل العام لا يمنح صلاحيات إدارية أبداً."
+        description="تحكم كامل خاص بالمالك ومحمي بقواعد أمان Supabase. التسجيل العام لا يمنح صلاحيات إدارية أبداً."
       />
 
       {!isOwner && (
