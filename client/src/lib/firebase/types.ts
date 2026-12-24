@@ -155,9 +155,6 @@ export interface ActivityLog {
 export function tsToDate(value: Date | string | string | number | null | undefined): Date | null {
   if (!value) return null;
   if (value instanceof Date) return value;
-  if (typeof value === "object" && "toDate" in value && typeof value.toDate === "function") {
-    return value.toDate();
-  }
   const d = new Date(value as string | number);
   return Number.isNaN(d.getTime()) ? null : d;
 }
