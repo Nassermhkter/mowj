@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import type { User } from "@supabase/supabase-js";
-import { supabase } from "./client";
+import { supabase } from "../supabase/client";
 import type { UserProfile, UserRole } from "./types";
 
 type AuthUser = {
