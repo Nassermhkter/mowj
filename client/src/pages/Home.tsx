@@ -26,7 +26,7 @@ export default function Home() {
   const focusedId = useShowroom(s => s.focusedId);
   const [visit, setVisit] = useState(false);
   const [announcementClosed, setAnnouncementClosed] = useState(false);
-  // Keep mobile browsers on the lightweight showroom: WebGL startup can stall on phones\n  // and a blank 3D suspense fallback hides the entire storefront.\n  const [allow3d] = useState(() => !isPhoneViewport() && stillReason() === null);
+  // Phones use the lightweight showroom to avoid WebGL startup stalls.\n  const [allow3d] = useState(() => !isPhoneViewport() && stillReason() === null);
 
   useEffect(() => {
     if (!allow3d) showroom.set({ mode: "still" });
