@@ -5,7 +5,7 @@ import {
   sendEmailVerification,
   sendPasswordResetEmail,
   signInWithEmailAndPassword,
-  signInWithPopup,
+  signInWithRedirect,
   signOut,
   type User as FirebaseUser,
 } from "firebase/auth";
@@ -146,7 +146,8 @@ export function FirebaseAuthProvider({ children }: { children: ReactNode }) {
     try {
       const provider = new GoogleAuthProvider();
       provider.setCustomParameters({ prompt: "select_account" });
-      await signInWithPopup(auth, provider);
+      // Redirect avoids browser popup blockers and is more reliable on deployed domains.
+      await signInWithRedirect(auth, provider);
     } catch (err) {
       const msg = friendlyErrorMessage(err, "Google sign-in failed.");
       setError(msg);
