@@ -84,7 +84,7 @@ export function OverviewSection({
     <div className="space-y-8">
       <SectionHeader
         title="نظرة عامة على المتجر"
-        description="المخزون والطلبات والحجوزات محدّثة مباشرة من قاعدة بيانات Cloud Firestore."
+        description="المخزون والطلبات والحجوزات محدّثة مباشرة من قاعدة بيانات Supabase."
         actions={
           canManageCatalog ? (
             <button
@@ -104,7 +104,7 @@ export function OverviewSection({
         <div className="rounded-[26px] border border-amber-900/20 bg-paper p-6 shadow-sm sm:p-7">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <h2 className="font-display text-[22px] font-bold leading-tight">كتالوج Firestore فارغ حالياً</h2>
+              <h2 className="font-display text-[22px] font-bold leading-tight">كتالوج Supabase فارغ حالياً</h2>
               <p className="mt-1.5 max-w-xl text-[15px] text-ink-soft">
                 يمكنك إضافة 34 منتجاً و6 طلبات تجريبية بضغطة واحدة دون استبدال أي سجلات قمت بتعديلها مسبقاً.
               </p>
