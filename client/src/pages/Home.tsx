@@ -8,7 +8,7 @@ import { WallNav } from "@/components/shop/WallNav";
 import { useBag } from "@/lib/bag";
 import { useCatalog, useStoreSettings } from "@/lib/catalog";
 import { useCurrency } from "@/lib/currency";
-import { stillReason } from "@/lib/effect";
+import { isPhoneViewport, stillReason } from "@/lib/effect";
 import { railCommands, showroom, useShowroom } from "@/scene/store";
 import { brand, type WallId } from "@shared/brand.config";
 import { X } from "lucide-react";
@@ -26,18 +26,18 @@ export default function Home() {
   const focusedId = useShowroom(s => s.focusedId);
   const [visit, setVisit] = useState(false);
   const [announcementClosed, setAnnouncementClosed] = useState(false);
-  const [allow3d] = useState(() => stillReason() === null);
+  // Keep mobile browsers on the lightweight showroom: WebGL startup can stall on phones\n  // and a blank 3D suspense fallback hides the entire storefront.\n  const [allow3d] = useState(() => !isPhoneViewport() && stillReason() === null);
 
   useEffect(() => {
     if (!allow3d) showroom.set({ mode: "still" });
   }, [allow3d]);
 
-  // the 3D room gets a fair chance to load; after that the still showroom takes over
+  // Give desktop 3D a short startup window; never leave the visitor staring at an empty poster.
   useEffect(() => {
     if (mode !== "poster") return;
     const t = setTimeout(() => {
       if (showroom.get().mode === "poster") showroom.set({ mode: "still" });
-    }, 25_000);
+    }, 8_000);
     return () => clearTimeout(t);
   }, [mode]);
 
