@@ -1,0 +1,1 @@
+{"routes":[{"path":"/","title":"Showroom"},{"path":"/checkout","title":"Checkout"},{"path":"/r/:token","title":"Order status"},{"path":"/admin","title":"Owner dashboard"}]}

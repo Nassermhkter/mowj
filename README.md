@@ -1,11 +1,12 @@
-<div align="center">
+# Loose Thread Vintage · 3D Showroom Rack
 
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
+A website template for a one-of-one vintage clothing shop. The home page is a calm 3D showroom with four walls (jackets on a brass rail, knits in oak cubbies, hats and bags on a pegboard, boots on a slanted shelf). Customers drag the rail, bring a piece forward, add it to the bag and check out for shipping or local pickup. Each order has a private status page, and the owner runs orders and stock at `/admin`.
 
-  <h1>Built with AI Studio</h2>
+**To make it your shop, read [CUSTOMIZE.md](./CUSTOMIZE.md).** Most changes happen in `shared/brand.config.ts`.
 
-  <p>The fastest path from prompt to production with Gemini.</p>
+- `pnpm dev`: development server (port 3000)
+- `pnpm build` / `pnpm start`: production build and server
+- `pnpm check`: type check
+- `pnpm db:push`: apply schema changes in `drizzle/schema.ts`
 
-  <a href="https://aistudio.google.com/apps">Start building</a>
-
-</div>
+Stack: React 19, Vite, Tailwind 4, three.js with React Three Fiber, Express, tRPC and Drizzle (MySQL), Manus login for the owner.

@@ -1,0 +1,204 @@
+{
+  "entities": {
+    "Product": {
+      "title": "Product",
+      "description": "A vintage one-of-one piece displayed in the Loose Thread Vintage showroom.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "slug": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-z0-9\\-]+$" },
+        "title": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "description": { "type": "string", "maxLength": 2000 },
+        "category": { "type": "string", "enum": ["jackets", "knits", "hats-bags", "boots"] },
+        "era": { "type": "string", "minLength": 2, "maxLength": 40 },
+        "tagSize": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "measurements": { "type": "array", "description": "Up to 8 { label, inches } entries." },
+        "condition": { "type": "string", "minLength": 2, "maxLength": 240 },
+        "price": { "type": "number", "description": "Trusted USD price." },
+        "compareAtPrice": { "type": "number", "description": "Optional original price in USD or null." },
+        "imageUrl": { "type": "string", "minLength": 1, "maxLength": 1024 },
+        "imageKind": { "type": "string", "enum": ["cutout", "photo"] },
+        "gallery": { "type": "array", "description": "Up to 8 image URLs." },
+        "status": { "type": "string", "enum": ["available", "reserved", "sold", "draft"] },
+        "featured": { "type": "boolean" },
+        "stock": { "type": "number" },
+        "scale": { "type": "number" },
+        "hangAt": { "type": "number" },
+        "sortOrder": { "type": "number" },
+        "isDemo": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id", "slug", "title", "description", "category", "era", "tagSize",
+        "measurements", "condition", "price", "imageUrl", "imageKind",
+        "gallery", "status", "featured", "stock", "scale", "hangAt",
+        "sortOrder", "isDemo", "createdAt", "updatedAt"
+      ]
+    },
+    "Reservation": {
+      "title": "Reservation",
+      "description": "Atomic one-of-one lock document tying a product to a specific order token.",
+      "type": "object",
+      "properties": {
+        "productId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "orderId": { "type": "string", "minLength": 20, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "status": { "type": "string", "enum": ["reserved", "sold", "released"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["productId", "orderId", "status", "createdAt", "updatedAt"]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Customer order keyed by an unguessable tracking token.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 20, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "token": { "type": "string", "minLength": 20, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "orderNumber": { "type": "string", "minLength": 3, "maxLength": 32 },
+        "customerName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "email": { "type": "string", "minLength": 3, "maxLength": 320 },
+        "phone": { "type": "string", "minLength": 7, "maxLength": 40 },
+        "fulfilment": { "type": "string", "enum": ["ship", "pickup"] },
+        "shippingAddress": { "type": "object", "description": "Address map or null for pickup." },
+        "items": { "type": "array", "description": "1 to 20 item snapshots." },
+        "subtotal": { "type": "number" },
+        "shippingCost": { "type": "number" },
+        "total": { "type": "number" },
+        "status": { "type": "string", "enum": ["received", "packed", "shipped", "ready", "picked_up", "cancelled"] },
+        "trackingNumber": { "type": "string", "maxLength": 64 },
+        "customerNote": { "type": "string", "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "packedAt": { "type": "string", "format": "date-time" },
+        "shippedAt": { "type": "string", "format": "date-time" },
+        "readyAt": { "type": "string", "format": "date-time" },
+        "pickedUpAt": { "type": "string", "format": "date-time" },
+        "cancelledAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id", "token", "orderNumber", "customerName", "email", "phone",
+        "fulfilment", "shippingAddress", "items", "subtotal", "shippingCost",
+        "total", "status", "trackingNumber", "customerNote", "createdAt", "updatedAt"
+      ]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated staff profile with trusted role and active status.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "email": { "type": "string", "minLength": 3, "maxLength": 320 },
+        "role": { "type": "string", "enum": ["owner", "admin", "manager", "fulfillment", "viewer"] },
+        "isActive": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "lastLoginAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "name", "email", "role", "isActive", "createdAt", "lastLoginAt"]
+    },
+    "TeamInvite": {
+      "title": "TeamInvite",
+      "description": "Owner-created invitation allowing a verified email to claim a specific staff role.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "minLength": 3, "maxLength": 320 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "role": { "type": "string", "enum": ["admin", "manager", "fulfillment", "viewer"] },
+        "status": { "type": "string", "enum": ["pending", "accepted", "revoked"] },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "email", "name", "role", "status", "createdBy", "createdAt", "updatedAt"]
+    },
+    "StoreSettings": {
+      "title": "StoreSettings",
+      "description": "Global storefront settings managed by owners and admins.",
+      "type": "object",
+      "properties": {
+        "storeName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "storeDescription": { "type": "string", "maxLength": 600 },
+        "contactEmail": { "type": "string", "maxLength": 320 },
+        "contactPhone": { "type": "string", "maxLength": 40 },
+        "whatsapp": { "type": "string", "maxLength": 40 },
+        "instagram": { "type": "string", "maxLength": 256 },
+        "shippingPrice": { "type": "number" },
+        "pickupEnabled": { "type": "boolean" },
+        "shippingEnabled": { "type": "boolean" },
+        "currency": { "type": "string", "minLength": 3, "maxLength": 3 },
+        "announcement": { "type": "string", "maxLength": 300 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "storeName", "storeDescription", "contactEmail", "contactPhone",
+        "whatsapp", "instagram", "shippingPrice", "pickupEnabled",
+        "shippingEnabled", "currency", "announcement", "updatedAt"
+      ]
+    },
+    "ActivityLog": {
+      "title": "ActivityLog",
+      "description": "Append-only audit trail of administrative actions.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "userName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "action": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "entityType": { "type": "string", "enum": ["product", "order", "user", "settings", "seed", "system"] },
+        "entityId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "description": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "timestamp": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "userName", "action", "entityType", "entityId", "description", "timestamp"]
+    },
+    "SeedMeta": {
+      "title": "SeedMeta",
+      "description": "Idempotent marker recording seed executions.",
+      "type": "object",
+      "properties": {
+        "key": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "version": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "count": { "type": "number" },
+        "seededBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "seededAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["key", "version", "count", "seededBy", "seededAt"]
+    }
+  },
+  "firestore": {
+    "/products/{productId}": {
+      "schema": { "$ref": "#/entities/Product" },
+      "description": "Vintage catalog pieces displayed on the 4 showroom walls."
+    },
+    "/reservations/{productId}": {
+      "schema": { "$ref": "#/entities/Reservation" },
+      "description": "Atomic one-of-one reservation locks preventing double purchases."
+    },
+    "/orders/{orderToken}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "Customer orders keyed by unguessable tracking tokens."
+    },
+    "/users/{uid}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Staff user accounts, roles, and active flags (PII protected)."
+    },
+    "/team_invites/{inviteId}": {
+      "schema": { "$ref": "#/entities/TeamInvite" },
+      "description": "Owner-issued invitations keyed by safe lowercase email ID."
+    },
+    "/store_settings/{settingId}": {
+      "schema": { "$ref": "#/entities/StoreSettings" },
+      "description": "Public storefront configuration (doc ID: default)."
+    },
+    "/activity_logs/{logId}": {
+      "schema": { "$ref": "#/entities/ActivityLog" },
+      "description": "Immutable admin audit logs."
+    },
+    "/seed_meta/{key}": {
+      "schema": { "$ref": "#/entities/SeedMeta" },
+      "description": "Idempotent seed tracking markers."
+    }
+  }
+}
