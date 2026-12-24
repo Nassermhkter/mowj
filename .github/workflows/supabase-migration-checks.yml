@@ -1,0 +1,19 @@
+name: Supabase migration checks
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [feat/supabase-admin-migration]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - run: bun install --frozen-lockfile
+      - run: bun run check
+      - run: bun run build

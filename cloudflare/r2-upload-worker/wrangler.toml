@@ -1,0 +1,11 @@
+name = "loose-thread-r2-upload"
+main = "src/index.js"
+compatibility_date = "2026-12-24"
+
+[[r2_buckets]]
+binding = "ASSETS"
+bucket_name = "loose-thread-vintage-assets"
+
+[vars]
+SUPABASE_URL = "https://tvfzwzcrggiernjrbdwj.supabase.co"
+SUPABASE_ANON_KEY = "sb_publishable_yv0Ymn-CU6CcsLHOAXeV2w_PUo8YGII"

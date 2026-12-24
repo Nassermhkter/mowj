@@ -106,7 +106,7 @@ export function ProfileSection({ role }: { role: UserRole }) {
       <section className="rounded-[24px] border border-ink/10 bg-paper p-5 sm:p-6">
         <h2 className="mb-2 font-display text-[22px]">إجراءات الأمان</h2>
         <p className="mb-4 text-[14px] text-ink-soft">
-          اطلب رابط إعادة تعيين كلمة المرور عبر Firebase (في حال تفعيل تسجيل الدخول بالبريد وكلمة المرور) أو سجّل الخروج من هذا الجهاز.
+          اطلب رابط إعادة تعيين كلمة المرور عبر Supabase (في حال تفعيل تسجيل الدخول بالبريد وكلمة المرور) أو سجّل الخروج من هذا الجهاز.
         </p>
         <div className="flex flex-wrap gap-3">
           <button

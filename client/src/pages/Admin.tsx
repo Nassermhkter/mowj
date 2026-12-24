@@ -63,7 +63,7 @@ export default function Admin() {
     document.title = `لوحة الإدارة · ${settings.storeName || brand.name}`;
   }, [settings.storeName]);
 
-  // Attach protected Firestore listeners ONLY once verified as active staff
+  // Attach protected Supabase listeners ONLY once verified as active staff
   useEffect(() => {
     if (!authReady || !isStaff) return;
 

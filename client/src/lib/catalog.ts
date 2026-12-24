@@ -9,8 +9,8 @@ import {
 import type { Order, Product, StoreSettings } from "./firebase/types";
 
 /**
- * Storefront-friendly piece shape backed directly by Cloud Firestore `products`.
- * When Firestore is brand-new (empty) or temporarily unreachable, falls back cleanly
+ * Storefront-friendly piece shape backed directly by Supabase `products`.
+ * When Supabase is brand-new (empty) or temporarily unreachable, falls back cleanly
  * to the bundled 34-item showroom catalog so visitors can browse and test immediately.
  */
 export type CatalogPiece = Product & {
@@ -44,7 +44,7 @@ export function useCatalog() {
     setIsError(false);
     setError(null);
 
-    // If a browser extension/VPN delays Firestore on first load, show the bundled demo showroom
+    // If a browser extension/VPN delays Supabase on first load, show the bundled demo showroom
     // rather than leaving the visitor stuck on a blank poster forever.
     const fallbackTimer = setTimeout(() => {
       setIsLoading(false);
@@ -58,7 +58,7 @@ export function useCatalog() {
       },
       err => {
         clearTimeout(fallbackTimer);
-        console.warn("[Catalog] Firestore subscription error (showing demo preview):", err);
+        console.warn("[Catalog] Supabase subscription error (showing demo preview):", err);
         setError(err);
         setIsError(true);
         setIsLoading(false);
@@ -130,7 +130,7 @@ export function StoreSettingsProvider({ children }: { children: ReactNode }) {
         setLoaded(true);
       },
       err => {
-        console.warn("[Settings] Firestore subscription fallback to defaults:", err);
+        console.warn("[Settings] Supabase subscription fallback to defaults:", err);
         setLoaded(true);
       },
     );

@@ -78,8 +78,8 @@ export function ProductsSection({
       if (sortBy === "price-asc") return a.price - b.price;
       if (sortBy === "title") return a.title.localeCompare(b.title);
       if (sortBy === "newest") {
-        const ta = a.createdAt instanceof Date ? a.createdAt.getTime() : "toMillis" in a.createdAt ? a.createdAt.toMillis() : 0;
-        const tb = b.createdAt instanceof Date ? b.createdAt.getTime() : "toMillis" in b.createdAt ? b.createdAt.toMillis() : 0;
+        const ta = a.createdAt instanceof Date ? a.createdAt.getTime() : new Date(String(a.createdAt)).getTime();
+        const tb = b.createdAt instanceof Date ? b.createdAt.getTime() : new Date(String(b.createdAt)).getTime();
         return tb - ta;
       }
       return a.sortOrder - b.sortOrder || a.title.localeCompare(b.title);

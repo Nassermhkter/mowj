@@ -1,7 +1,5 @@
 /** Arabic & Yemeni Rial (YER) / USD formatting helpers. */
-import type { Timestamp } from "firebase/firestore";
-
-export type DateInput = Date | string | number | Timestamp;
+export type DateInput = Date | string | number;
 export type SupportedCurrency = "YER" | "USD";
 
 export const DEFAULT_CURRENCY: SupportedCurrency = "YER";
@@ -56,9 +54,6 @@ export function setStoredYerRate(rate: number): void {
 
 const toDate = (d: DateInput) => {
   if (d instanceof Date) return d;
-  if (typeof d === "object" && d !== null && "toDate" in d && typeof d.toDate === "function") {
-    return d.toDate();
-  }
   return new Date(d as string | number);
 };
 

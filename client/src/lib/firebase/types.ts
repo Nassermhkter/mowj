@@ -1,5 +1,4 @@
 import type { WallId } from "@shared/brand.config";
-import type { Timestamp } from "firebase/firestore";
 
 export type CategoryId = WallId; // "jackets" | "knits" | "hats-bags" | "boots"
 export type ProductStatus = "available" | "reserved" | "sold" | "draft";
@@ -35,8 +34,8 @@ export interface Product {
   hangAt: number;
   sortOrder: number;
   isDemo: boolean;
-  createdAt: Timestamp | Date;
-  updatedAt: Timestamp | Date;
+  createdAt: Date | string;
+  updatedAt: Date | string;
 }
 
 export interface ProductInput {
@@ -95,13 +94,13 @@ export interface Order {
   status: OrderStatus;
   trackingNumber: string | null;
   customerNote: string | null;
-  createdAt: Timestamp | Date;
-  updatedAt: Timestamp | Date;
-  packedAt?: Timestamp | Date | null;
-  shippedAt?: Timestamp | Date | null;
-  readyAt?: Timestamp | Date | null;
-  pickedUpAt?: Timestamp | Date | null;
-  cancelledAt?: Timestamp | Date | null;
+  createdAt: Date | string;
+  updatedAt: Date | string;
+  packedAt?: Date | string | null;
+  shippedAt?: Date | string | null;
+  readyAt?: Date | string | null;
+  pickedUpAt?: Date | string | null;
+  cancelledAt?: Date | string | null;
 }
 
 export interface UserProfile {
@@ -110,8 +109,8 @@ export interface UserProfile {
   email: string;
   role: UserRole;
   isActive: boolean;
-  createdAt: Timestamp | Date;
-  lastLoginAt: Timestamp | Date;
+  createdAt: Date | string;
+  lastLoginAt: Date | string;
 }
 
 export interface TeamInvite {
@@ -121,8 +120,8 @@ export interface TeamInvite {
   role: Exclude<UserRole, "owner">;
   status: "pending" | "accepted" | "revoked";
   createdBy: string;
-  createdAt: Timestamp | Date;
-  updatedAt: Timestamp | Date;
+  createdAt: Date | string;
+  updatedAt: Date | string;
 }
 
 export interface StoreSettings {
@@ -137,7 +136,7 @@ export interface StoreSettings {
   shippingEnabled: boolean;
   currency: string;
   announcement: string;
-  updatedAt: Timestamp | Date;
+  updatedAt: Date | string;
 }
 
 export type ActivityEntityType = "product" | "order" | "user" | "settings" | "seed" | "system";
@@ -150,15 +149,12 @@ export interface ActivityLog {
   entityType: ActivityEntityType;
   entityId: string;
   description: string;
-  timestamp: Timestamp | Date;
+  timestamp: Date | string;
 }
 
-export function tsToDate(value: Timestamp | Date | string | number | null | undefined): Date | null {
+export function tsToDate(value: Date | string | string | number | null | undefined): Date | null {
   if (!value) return null;
   if (value instanceof Date) return value;
-  if (typeof value === "object" && "toDate" in value && typeof value.toDate === "function") {
-    return value.toDate();
-  }
   const d = new Date(value as string | number);
   return Number.isNaN(d.getTime()) ? null : d;
 }

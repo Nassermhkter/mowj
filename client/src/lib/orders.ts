@@ -1,5 +1,4 @@
 import { brand } from "@shared/brand.config";
-import type { Timestamp } from "firebase/firestore";
 import { tsToDate, type Fulfilment, type OrderStatus, type StoreSettings } from "./firebase/types";
 
 export type { Fulfilment, OrderStatus };
@@ -34,7 +33,7 @@ export const NEXT_LABEL: Partial<Record<OrderStatus, string>> = {
 
 export const OPEN_STATUSES: OrderStatus[] = ["received", "packed", "ready"];
 
-type DateLike = Timestamp | Date | string | number | null | undefined;
+type DateLike = Date | string | number | null | undefined;
 
 type Stamps = {
   createdAt: DateLike;

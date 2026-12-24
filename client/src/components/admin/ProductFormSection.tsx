@@ -106,7 +106,7 @@ export function ProductFormSection({
       const url = await uploadProductImage(file);
       setImageUrl(url);
       if (!gallery.includes(url)) setGallery(prev => [url, ...prev]);
-      toast.success("تم رفع الصورة إلى Firebase Storage.");
+      toast.success("تم رفع الصورة إلى Cloudflare R2.");
     } catch (err) {
       const msg = friendlyErrorMessage(err, "الرفع غير متاح حالياً — يمكنك لصق رابط الصورة مباشرة.");
       setUploadNote(msg);
