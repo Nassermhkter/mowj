@@ -418,7 +418,7 @@ export function AdminLogin() {
           )}
 
           <p className="mt-6 text-center text-[12px] leading-relaxed text-ink-soft">
-            الدخول مقتصر على البريد الإلكتروني المؤكد وقواعد الأمان في Firestore.
+            الدخول مقتصر على البريد الإلكتروني المؤكد وقواعد الأمان في Supabase.
           </p>
         </div>
       </div>
