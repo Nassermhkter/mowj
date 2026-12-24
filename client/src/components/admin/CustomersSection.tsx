@@ -31,7 +31,7 @@ export function CustomersSection({
     const map = new Map<string, CustomerRow>();
     for (const o of orders) {
       const key = (o.email || o.phone || o.customerName).trim().toLowerCase();
-      const ts = o.createdAt instanceof Date ? o.createdAt.getTime() : "toMillis" in o.createdAt ? o.createdAt.toMillis() : 0;
+      const ts = o.createdAt instanceof Date ? o.createdAt.getTime() : new Date(o.createdAt).getTime();
       const existing = map.get(key);
       if (existing) {
         existing.orders.push(o);
