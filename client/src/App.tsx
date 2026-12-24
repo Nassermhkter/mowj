@@ -12,7 +12,19 @@ const Checkout = lazy(() => import("./pages/Checkout"));
 const OrderStatus = lazy(() => import("./pages/OrderStatus"));
 const Admin = lazy(() => import("./pages/Admin"));
 
-function RouteLoading() {\n  return (\n    <div className="fixed inset-0 grid place-items-center bg-plaster px-6 text-ink" role="status" aria-live="polite">\n      <div className="flex flex-col items-center gap-4 text-center">\n        <span className="size-9 animate-spin rounded-full border-[3px] border-ink/15 border-t-brass" aria-hidden="true" />\n        <p className="font-display text-lg font-semibold">لحظة، نجهّز لك المعرض…</p>\n        <p className="text-sm text-ink-soft">إذا تأخر التحميل، ستظهر لك نسخة العرض الخفيفة تلقائياً.</p>\n      </div>\n    </div>\n  );\n}\n\nfunction Router() {
+function RouteLoading() {
+  return (
+    <div className="fixed inset-0 grid place-items-center bg-plaster px-6 text-ink" role="status" aria-live="polite">
+      <div className="flex flex-col items-center gap-4 text-center">
+        <span className="size-9 animate-spin rounded-full border-[3px] border-ink/15 border-t-brass" aria-hidden="true" />
+        <p className="font-display text-lg font-semibold">لحظة، نجهّز لك المعرض…</p>
+        <p className="text-sm text-ink-soft">إذا تأخر التحميل، ستظهر لك نسخة العرض الخفيفة تلقائياً.</p>
+      </div>
+    </div>
+  );
+}
+
+function Router() {
   const [loc, go] = useLocation();
   useEffect(() => {
     if (loc !== "/") return;
