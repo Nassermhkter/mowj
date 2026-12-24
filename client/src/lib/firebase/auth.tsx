@@ -1,5 +1,7 @@
 import {
+  browserLocalPersistence,
   createUserWithEmailAndPassword,
+  getRedirectResult,
   GoogleAuthProvider,
   onAuthStateChanged,
   sendEmailVerification,
@@ -7,6 +9,7 @@ import {
   signInWithEmailAndPassword,
   signInWithRedirect,
   signOut,
+  setPersistence,
   type User as FirebaseUser,
 } from "firebase/auth";
 import { doc, getDoc, runTransaction, serverTimestamp, setDoc, updateDoc } from "firebase/firestore";
@@ -134,19 +137,60 @@ export function FirebaseAuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    const unsub = onAuthStateChanged(auth, user => {
-      void loadForUser(user);
-    });
-    return unsub;
+    let active = true;
+    let unsubscribe: (() => void) | undefined;
+
+    // Complete Google redirect restoration before exposing the login screen.
+    // Explicit local persistence keeps the session available after returning
+    // from Google's account chooser, including mobile browsers.
+    void (async () => {
+      try {
+        await setPersistence(auth, browserLocalPersistence);
+        const redirectResult = await getRedirectResult(auth);
+        if (!active) return;
+        if (redirectResult?.user) {
+          await loadForUser(redirectResult.user);
+        }
+      } catch (err) {
+        if (active) {
+          const message = friendlyErrorMessage(err, "تعذّر إكمال تسجيل الدخول عبر Google. حاول مرة أخرى.");
+          console.error("[Auth] Google redirect completion failed:", err);
+          setError(message);
+        }
+      }
+
+      if (!active) return;
+      unsubscribe = onAuthStateChanged(
+        auth,
+        user => {
+          if (active) void loadForUser(user);
+        },
+        err => {
+          if (!active) return;
+          console.error("[Auth] Auth state listener failed:", err);
+          setError(friendlyErrorMessage(err, "تعذّر استعادة جلسة تسجيل الدخول."));
+          setFirebaseUser(null);
+          setProfile(null);
+          setAuthReady(true);
+        },
+      );
+    })();
+
+    return () => {
+      active = false;
+      unsubscribe?.();
+    };
   }, [loadForUser]);
 
   const signInWithGoogle = useCallback(async () => {
     setError(null);
     setLoading(true);
     try {
+      await setPersistence(auth, browserLocalPersistence);
       const provider = new GoogleAuthProvider();
       provider.setCustomParameters({ prompt: "select_account" });
-      // Redirect avoids browser popup blockers and is more reliable on deployed domains.
+      // Redirect avoids popup blockers. The result is consumed during provider
+      // initialization before the login screen is allowed to render.
       await signInWithRedirect(auth, provider);
     } catch (err) {
       const msg = friendlyErrorMessage(err, "Google sign-in failed.");
