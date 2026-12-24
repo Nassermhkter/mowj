@@ -1,4 +1,4 @@
-import { useSupabaseAuth } from "@/lib/firebase/auth";
+import { useFirebaseAuth } from "@/lib/firebase/auth";
 import { friendlyErrorMessage } from "@/lib/firebase/errors";
 import { updateOwnProfileName } from "@/lib/firebase/services";
 import type { UserRole } from "@/lib/firebase/types";
@@ -16,7 +16,7 @@ const PERMISSION_ROWS: { cap: string; roles: UserRole[] }[] = [
 ];
 
 export function ProfileSection({ role }: { role: UserRole }) {
-  const { firebaseUser, profile, sendResetEmail, logout, refreshProfile } = useSupabaseAuth();
+  const { firebaseUser, profile, sendResetEmail, logout, refreshProfile } = useFirebaseAuth();
   const [name, setName] = useState(profile?.name ?? firebaseUser?.displayName ?? "");
   const [saving, setSaving] = useState(false);
   const [resetting, setResetting] = useState(false);
