@@ -125,7 +125,8 @@ export default function Home() {
         </Suspense>
       )}
 
-      {still && ready && !empty && <StillShowroom byWall={byWall} onOpen={open} onWallStep={wallStep} />}
+      {/* Bundled catalog renders immediately; Supabase rows replace it when available. */}
+      {still && !empty && <StillShowroom byWall={byWall} onOpen={open} onWallStep={wallStep} />}
 
       {empty && (
         <div className="absolute inset-0 grid place-items-center px-6">
