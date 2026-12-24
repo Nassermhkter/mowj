@@ -1,25 +1,16 @@
-import {
-  browserLocalPersistence,
-  createUserWithEmailAndPassword,
-  getRedirectResult,
-  GoogleAuthProvider,
-  onAuthStateChanged,
-  sendEmailVerification,
-  sendPasswordResetEmail,
-  signInWithEmailAndPassword,
-  signInWithRedirect,
-  signOut,
-  setPersistence,
-  type User as FirebaseUser,
-} from "firebase/auth";
-import { doc, getDoc, runTransaction, serverTimestamp, setDoc, updateDoc } from "firebase/firestore";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { auth, db, emailToInviteKey, isBootstrapOwnerEmail } from "./config";
-import { friendlyErrorMessage } from "./errors";
-import type { TeamInvite, UserProfile, UserRole } from "./types";
+import type { User } from "@supabase/supabase-js";
+import { supabase } from "./client";
+import type { UserProfile, UserRole } from "./types";
 
+type AuthUser = {
+  uid: string;
+  email: string | null;
+  displayName: string | null;
+  emailVerified: boolean;
+};
 interface AuthContextValue {
-  firebaseUser: FirebaseUser | null;
+  firebaseUser: AuthUser | null;
   profile: UserProfile | null;
   authReady: boolean;
   loading: boolean;
@@ -42,310 +33,143 @@ interface AuthContextValue {
   logout: () => Promise<void>;
   refreshProfile: () => Promise<void>;
 }
-
 const AuthContext = createContext<AuthContextValue | null>(null);
+const BOOTSTRAP_OWNER_EMAILS = ["nassermok7tar@gmail.com", "nasser2mokhter@gmail.com"];
 
-async function resolveProfile(fbUser: FirebaseUser): Promise<UserProfile | null> {
-  const email = fbUser.email?.trim().toLowerCase() ?? "";
-  const verified = fbUser.emailVerified;
-  const userRef = doc(db, "users", fbUser.uid);
-
-  const existingSnap = await getDoc(userRef);
-  if (existingSnap.exists()) {
-    const data = existingSnap.data() as UserProfile;
-    updateDoc(userRef, { lastLoginAt: serverTimestamp() }).catch(() => undefined);
-    return data;
-  }
-
-  // Bootstrapped owner accounts (verified email only — enforced in firestore.rules)
-  if (verified && isBootstrapOwnerEmail(email)) {
-    const displayName = fbUser.displayName?.trim() || email.split("@")[0] || "Owner";
-    await setDoc(userRef, {
-      uid: fbUser.uid,
-      name: displayName.slice(0, 120),
-      email,
-      role: "owner" as UserRole,
-      isActive: true,
-      createdAt: serverTimestamp(),
-      lastLoginAt: serverTimestamp(),
-    });
-    const created = await getDoc(userRef);
-    return created.exists() ? (created.data() as UserProfile) : null;
-  }
-
-  // Check if the owner pre-issued a pending invite for this verified email
-  if (verified && email) {
-    const inviteKey = emailToInviteKey(email);
-    const inviteRef = doc(db, "team_invites", inviteKey);
-    try {
-      const claimed = await runTransaction(db, async tx => {
-        const inviteSnap = await tx.get(inviteRef);
-        if (!inviteSnap.exists()) return null;
-        const invite = inviteSnap.data() as TeamInvite;
-        if (invite.status !== "pending" || invite.email.toLowerCase() !== email) return null;
-
-        tx.set(userRef, {
-          uid: fbUser.uid,
-          name: (fbUser.displayName?.trim() || invite.name || email.split("@")[0]).slice(0, 120),
-          email,
-          role: invite.role,
-          isActive: true,
-          createdAt: serverTimestamp(),
-          lastLoginAt: serverTimestamp(),
-        });
-        tx.update(inviteRef, {
-          status: "accepted",
-          updatedAt: serverTimestamp(),
-        });
-        return true;
-      });
-      if (claimed) {
-        const created = await getDoc(userRef);
-        return created.exists() ? (created.data() as UserProfile) : null;
-      }
-    } catch {
-      return null;
-    }
-  }
-
-  return null;
+function mapUser(user: User | null): AuthUser | null {
+  if (!user) return null;
+  return {
+    uid: user.id,
+    email: user.email ?? null,
+    displayName: (user.user_metadata?.full_name as string | undefined) ?? (user.user_metadata?.name as string | undefined) ?? null,
+    emailVerified: Boolean(user.email_confirmed_at),
+  };
+}
+function friendly(error: unknown, fallback: string) {
+  return error instanceof Error ? error.message : fallback;
 }
 
 export function FirebaseAuthProvider({ children }: { children: ReactNode }) {
-  const [firebaseUser, setFirebaseUser] = useState<FirebaseUser | null>(null);
+  const [user, setUser] = useState<AuthUser | null>(null);
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [authReady, setAuthReady] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const loadForUser = useCallback(async (user: FirebaseUser | null) => {
-    setFirebaseUser(user);
-    if (!user) {
-      setProfile(null);
-      setAuthReady(true);
-      return;
-    }
+  const loadProfile = useCallback(async (authUser: User | null) => {
+    setUser(mapUser(authUser));
+    if (!authUser) { setProfile(null); setAuthReady(true); return; }
     try {
-      const p = await resolveProfile(user);
-      setProfile(p);
-    } catch (err) {
-      console.warn("[Auth] Failed to resolve staff profile:", err);
+      const { data, error: profileError } = await supabase
+        .from("staff_profiles")
+        .select("user_id,display_name,role,is_active,created_at,updated_at")
+        .eq("user_id", authUser.id)
+        .maybeSingle();
+      if (profileError) throw profileError;
+      if (data) {
+        setProfile({
+          uid: data.user_id,
+          name: data.display_name || authUser.email?.split("@")[0] || "Staff",
+          email: authUser.email || "",
+          role: data.role as UserRole,
+          isActive: data.is_active,
+          createdAt: data.created_at,
+          lastLoginAt: data.updated_at,
+        });
+      } else {
+        setProfile(null);
+      }
+    } catch (e) {
+      console.error("[Supabase Auth] profile lookup failed", e);
       setProfile(null);
-    } finally {
-      setAuthReady(true);
-    }
+      setError(friendly(e, "تعذّر تحميل صلاحيات الحساب."));
+    } finally { setAuthReady(true); }
   }, []);
 
   useEffect(() => {
-    let active = true;
-    let unsubscribe: (() => void) | undefined;
+    let alive = true;
+    supabase.auth.getSession().then(({ data, error: e }) => {
+      if (!alive) return;
+      if (e) setError(e.message);
+      void loadProfile(data.session?.user ?? null);
+    });
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (alive) void loadProfile(session?.user ?? null);
+    });
+    return () => { alive = false; listener.subscription.unsubscribe(); };
+  }, [loadProfile]);
 
-    // Complete Google redirect restoration before exposing the login screen.
-    // Explicit local persistence keeps the session available after returning
-    // from Google's account chooser, including mobile browsers.
-    void (async () => {
-      try {
-        await setPersistence(auth, browserLocalPersistence);
-        const redirectResult = await getRedirectResult(auth);
-        if (!active) return;
-        if (redirectResult?.user) {
-          await loadForUser(redirectResult.user);
-        }
-      } catch (err) {
-        if (active) {
-          const message = friendlyErrorMessage(err, "تعذّر إكمال تسجيل الدخول عبر Google. حاول مرة أخرى.");
-          console.error("[Auth] Google redirect completion failed:", err);
-          setError(message);
-        }
-      }
-
-      if (!active) return;
-      unsubscribe = onAuthStateChanged(
-        auth,
-        user => {
-          if (active) void loadForUser(user);
-        },
-        err => {
-          if (!active) return;
-          console.error("[Auth] Auth state listener failed:", err);
-          setError(friendlyErrorMessage(err, "تعذّر استعادة جلسة تسجيل الدخول."));
-          setFirebaseUser(null);
-          setProfile(null);
-          setAuthReady(true);
-        },
-      );
-    })();
-
-    return () => {
-      active = false;
-      unsubscribe?.();
-    };
-  }, [loadForUser]);
-
-  const signInWithGoogle = useCallback(async () => {
-    setError(null);
-    setLoading(true);
-    try {
-      await setPersistence(auth, browserLocalPersistence);
-      const provider = new GoogleAuthProvider();
-      provider.setCustomParameters({ prompt: "select_account" });
-      // Redirect avoids popup blockers. The result is consumed during provider
-      // initialization before the login screen is allowed to render.
-      await signInWithRedirect(auth, provider);
-    } catch (err) {
-      const msg = friendlyErrorMessage(err, "Google sign-in failed.");
-      setError(msg);
-      throw new Error(msg);
-    } finally {
-      setLoading(false);
-    }
+  const withLoading = useCallback(async (fn: () => Promise<unknown>, fallback: string) => {
+    setError(null); setLoading(true);
+    try { await fn(); }
+    catch (e) { const message = friendly(e, fallback); setError(message); throw new Error(message); }
+    finally { setLoading(false); }
   }, []);
 
-  const signInWithEmail = useCallback(async (email: string, password: string) => {
-    setError(null);
-    setLoading(true);
-    try {
-      await signInWithEmailAndPassword(auth, email.trim(), password);
-    } catch (err) {
-      const msg = friendlyErrorMessage(err, "Sign-in failed.");
-      setError(msg);
-      throw new Error(msg);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+  const signInWithGoogle = useCallback(() => withLoading(async () => {
+    const { error: e } = await supabase.auth.signInWithOAuth({
+      provider: "google",
+      options: { redirectTo: window.location.origin + "/admin", queryParams: { prompt: "select_account" } },
+    });
+    if (e) throw e;
+  }, "تعذّر تسجيل الدخول عبر Google."), [withLoading]);
 
-  const signUpWithEmail = useCallback(async (email: string, password: string) => {
-    setError(null);
-    setLoading(true);
-    try {
-      const cred = await createUserWithEmailAndPassword(auth, email.trim(), password);
-      await sendEmailVerification(cred.user).catch(() => undefined);
-    } catch (err) {
-      const msg = friendlyErrorMessage(err, "Could not create account.");
-      setError(msg);
-      throw new Error(msg);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+  const signInWithEmail = useCallback((email: string, password: string) => withLoading(async () => {
+    const { error: e } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+    if (e) throw e;
+  }, "تعذّر تسجيل الدخول."), [withLoading]);
 
-  const resendVerificationEmail = useCallback(async () => {
-    if (!auth.currentUser) return;
-    setError(null);
-    setLoading(true);
-    try {
-      await sendEmailVerification(auth.currentUser);
-    } catch (err) {
-      const msg = friendlyErrorMessage(err, "Could not send verification email.");
-      setError(msg);
-      throw new Error(msg);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+  const signUpWithEmail = useCallback((email: string, password: string) => withLoading(async () => {
+    const { error: e } = await supabase.auth.signUp({ email: email.trim(), password, options: { emailRedirectTo: window.location.origin + "/admin" } });
+    if (e) throw e;
+  }, "تعذّر إنشاء الحساب."), [withLoading]);
+
+  const resendVerificationEmail = useCallback(() => withLoading(async () => {
+    if (!user?.email) return;
+    const { error: e } = await supabase.auth.resend({ type: "signup", email: user.email, options: { emailRedirectTo: window.location.origin + "/admin" } });
+    if (e) throw e;
+  }, "تعذّر إعادة إرسال رسالة التأكيد."), [user, withLoading]);
 
   const reloadAndRefresh = useCallback(async () => {
-    if (!auth.currentUser) return;
-    setError(null);
-    setLoading(true);
-    try {
-      await auth.currentUser.reload();
-      await auth.currentUser.getIdToken(true);
-      await loadForUser(auth.currentUser);
-    } catch (err) {
-      const msg = friendlyErrorMessage(err, "Could not refresh account status.");
-      setError(msg);
-    } finally {
-      setLoading(false);
-    }
-  }, [loadForUser]);
+    const { data, error: e } = await supabase.auth.getUser();
+    if (e) { setError(e.message); return; }
+    await loadProfile(data.user);
+  }, [loadProfile]);
 
-  const sendResetEmail = useCallback(async (email: string) => {
-    setError(null);
-    setLoading(true);
-    try {
-      await sendPasswordResetEmail(auth, email.trim());
-    } catch (err) {
-      const msg = friendlyErrorMessage(err, "Could not send password reset email.");
-      setError(msg);
-      throw new Error(msg);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+  const sendResetEmail = useCallback((email: string) => withLoading(async () => {
+    const { error: e } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: window.location.origin + "/admin" });
+    if (e) throw e;
+  }, "تعذّر إرسال رابط استعادة كلمة المرور."), [withLoading]);
 
   const logout = useCallback(async () => {
-    setError(null);
-    await signOut(auth);
-    setProfile(null);
+    const { error: e } = await supabase.auth.signOut();
+    if (e) throw e;
+    setProfile(null); setUser(null);
   }, []);
-
   const refreshProfile = useCallback(async () => {
-    if (!auth.currentUser) return;
-    await loadForUser(auth.currentUser);
-  }, [loadForUser]);
+    const { data } = await supabase.auth.getUser();
+    await loadProfile(data.user);
+  }, [loadProfile]);
 
   const value = useMemo<AuthContextValue>(() => {
-    const activeRole = profile?.isActive ? profile.role : null;
-    const isBootstrap = Boolean(firebaseUser?.emailVerified && isBootstrapOwnerEmail(firebaseUser.email));
-    const needsEmailVerification = Boolean(
-      firebaseUser && !firebaseUser.emailVerified && isBootstrapOwnerEmail(firebaseUser.email),
-    );
-    const role: UserRole | null = isBootstrap ? "owner" : activeRole;
-    const isStaff = Boolean(role);
-    const isOwner = role === "owner";
-    const isAdmin = role === "owner" || role === "admin";
-    const canManageCatalog = role === "owner" || role === "admin" || role === "manager";
-    const canManageOrders = role === "owner" || role === "admin" || role === "manager" || role === "fulfillment";
-    const canManageSettings = role === "owner" || role === "admin";
-    const canManageTeam = role === "owner";
-
+    const email = user?.email?.toLowerCase() ?? "";
+    const bootstrap = Boolean(user?.emailVerified && BOOTSTRAP_OWNER_EMAILS.includes(email));
+    const role = profile?.isActive ? profile.role : (bootstrap ? "owner" : null);
     return {
-      firebaseUser,
-      profile,
-      authReady,
-      loading,
-      error,
-      clearError: () => setError(null),
-      isStaff,
-      isOwner,
-      isAdmin,
-      needsEmailVerification,
-      canManageCatalog,
-      canManageOrders,
-      canManageSettings,
-      canManageTeam,
-      signInWithGoogle,
-      signInWithEmail,
-      signUpWithEmail,
-      resendVerificationEmail,
-      reloadAndRefresh,
-      sendResetEmail,
-      logout,
-      refreshProfile,
+      firebaseUser: user, profile, authReady, loading, error, clearError: () => setError(null),
+      isStaff: Boolean(role), isOwner: role === "owner", isAdmin: role === "owner" || role === "admin",
+      needsEmailVerification: Boolean(user && !user.emailVerified && BOOTSTRAP_OWNER_EMAILS.includes(email)),
+      canManageCatalog: ["owner","admin","manager"].includes(role ?? ""),
+      canManageOrders: ["owner","admin","manager","fulfillment"].includes(role ?? ""),
+      canManageSettings: ["owner","admin"].includes(role ?? ""), canManageTeam: role === "owner",
+      signInWithGoogle, signInWithEmail, signUpWithEmail, resendVerificationEmail, reloadAndRefresh,
+      sendResetEmail, logout, refreshProfile,
     };
-  }, [
-    firebaseUser,
-    profile,
-    authReady,
-    loading,
-    error,
-    signInWithGoogle,
-    signInWithEmail,
-    signUpWithEmail,
-    resendVerificationEmail,
-    reloadAndRefresh,
-    sendResetEmail,
-    logout,
-    refreshProfile,
-  ]);
-
+  }, [user, profile, authReady, loading, error, signInWithGoogle, signInWithEmail, signUpWithEmail, resendVerificationEmail, reloadAndRefresh, sendResetEmail, logout, refreshProfile]);
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
-
-export function useFirebaseAuth(): AuthContextValue {
-  const ctx = useContext(AuthContext);
-  if (!ctx) throw new Error("useFirebaseAuth must be used inside FirebaseAuthProvider");
-  return ctx;
+export function useFirebaseAuth() {
+  const value = useContext(AuthContext);
+  if (!value) throw new Error("useFirebaseAuth must be used inside FirebaseAuthProvider");
+  return value;
 }
