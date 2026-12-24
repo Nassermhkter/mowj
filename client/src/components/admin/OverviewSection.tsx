@@ -60,8 +60,8 @@ export function OverviewSection({
   const recentOrders = orders.slice(0, 6);
   const recentProducts = [...products]
     .sort((a, b) => {
-      const ta = a.createdAt instanceof Date ? a.createdAt.getTime() : a.createdAt instanceof Date ? a.createdAt.getTime() : new Date(a.createdAt).getTime();
-      const tb = b.createdAt instanceof Date ? b.createdAt.getTime() : b.createdAt instanceof Date ? b.createdAt.getTime() : new Date(b.createdAt).getTime();
+      const ta = a.createdAt instanceof Date ? a.createdAt.getTime() : new Date(String(a.createdAt)).getTime();
+      const tb = b.createdAt instanceof Date ? b.createdAt.getTime() : new Date(String(b.createdAt)).getTime();
       return tb - ta;
     })
     .slice(0, 6);
