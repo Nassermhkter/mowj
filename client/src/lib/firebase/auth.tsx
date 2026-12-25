@@ -30,6 +30,7 @@ interface AuthContextValue {
   resendVerificationEmail: () => Promise<void>;
   reloadAndRefresh: () => Promise<void>;
   sendResetEmail: (email: string) => Promise<void>;
+  updatePassword: (password: string) => Promise<void>;
   logout: () => Promise<void>;
   refreshProfile: () => Promise<void>;
 }
@@ -141,6 +142,11 @@ export function FirebaseAuthProvider({ children }: { children: ReactNode }) {
     if (e) throw e;
   }, "تعذّر إرسال رابط استعادة كلمة المرور."), [withLoading]);
 
+  const updatePassword = useCallback((password: string) => withLoading(async () => {
+    const { error: e } = await supabase.auth.updateUser({ password });
+    if (e) throw e;
+  }, "تعذّر تحديث كلمة المرور."), [withLoading]);
+
   const logout = useCallback(async () => {
     const { error: e } = await supabase.auth.signOut();
     if (e) throw e;
@@ -163,9 +169,9 @@ export function FirebaseAuthProvider({ children }: { children: ReactNode }) {
       canManageOrders: ["owner","admin","manager","fulfillment"].includes(role ?? ""),
       canManageSettings: ["owner","admin"].includes(role ?? ""), canManageTeam: role === "owner",
       signInWithGoogle, signInWithEmail, signUpWithEmail, resendVerificationEmail, reloadAndRefresh,
-      sendResetEmail, logout, refreshProfile,
+      sendResetEmail, updatePassword, logout, refreshProfile,
     };
-  }, [user, profile, authReady, loading, error, signInWithGoogle, signInWithEmail, signUpWithEmail, resendVerificationEmail, reloadAndRefresh, sendResetEmail, logout, refreshProfile]);
+  }, [user, profile, authReady, loading, error, signInWithGoogle, signInWithEmail, signUpWithEmail, resendVerificationEmail, reloadAndRefresh, sendResetEmail, updatePassword, logout, refreshProfile]);
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 export function useFirebaseAuth() {
