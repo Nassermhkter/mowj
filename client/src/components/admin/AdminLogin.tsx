@@ -1,7 +1,8 @@
 import { useFirebaseAuth } from "@/lib/firebase/auth";
 import { brand } from "@shared/brand.config";
 import { ArrowRight, CheckCircle2, KeyRound, LogOut, MailCheck, ShieldAlert, UserPlus } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
+import { supabase } from "@/lib/supabase/client";
 import { Link } from "wouter";
 import { AdminInput } from "./ui";
 
@@ -21,16 +22,44 @@ export function AdminLogin() {
     resendVerificationEmail,
     reloadAndRefresh,
     sendResetEmail,
+    updatePassword,
     logout,
   } = useFirebaseAuth();
 
-  const [mode, setMode] = useState<"login" | "signup" | "reset">("login");
+  const [mode, setMode] = useState<"login" | "signup" | "reset" | "new-password">("login");
+  const [confirmPassword, setConfirmPassword] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [notice, setNotice] = useState<string | null>(null);
   const [localError, setLocalError] = useState<string | null>(null);
 
   const activeError = localError || error;
+
+  useEffect(() => {
+    const recoveryHash = window.location.hash.includes("type=recovery");
+    if (recoveryHash) setMode("new-password");
+    const { data } = supabase.auth.onAuthStateChange((event) => {
+      if (event === "PASSWORD_RECOVERY") setMode("new-password");
+    });
+    return () => data.subscription.unsubscribe();
+  }, []);
+
+  const onSubmitNewPassword = async (e: FormEvent) => {
+    e.preventDefault();
+    setLocalError(null);
+    setNotice(null);
+    clearError();
+    if (password.length < 8) { setLocalError("كلمة المرور يجب أن تكون 8 أحرف على الأقل."); return; }
+    if (password !== confirmPassword) { setLocalError("كلمتا المرور غير متطابقتين."); return; }
+    try {
+      await updatePassword(password);
+      setPassword("");
+      setConfirmPassword("");
+      setMode("login");
+      setNotice("تم تحديث كلمة المرور بنجاح. سجّل الدخول بكلمة المرور الجديدة.");
+      window.history.replaceState({}, document.title, "/admin");
+    } catch { /* handled in auth context */ }
+  };
 
   const onSubmitLogin = async (e: FormEvent) => {
     e.preventDefault();
@@ -203,22 +232,14 @@ export function AdminLogin() {
           <div className="mb-5">
             <img src={brand.logo.mark} alt="" className="mb-4 h-10 w-10 object-contain" />
             <h1 className="font-display text-[30px] font-bold leading-[1.15]">
-              {mode === "login"
-                ? "دخول الإدارة"
-                : mode === "signup"
-                  ? "إنشاء حساب"
-                  : "استعادة كلمة المرور"}
+              {mode === "login" ? "دخول الإدارة" : mode === "signup" ? "إنشاء حساب" : mode === "reset" ? "استعادة كلمة المرور" : "تعيين كلمة مرور جديدة"}
             </h1>
             <p className="mt-2 text-[14px] text-ink-soft">
-              {mode === "login"
-                ? "سجّل الدخول ببريدك المصرّح به لإدارة المنتجات والطلبات والإعدادات."
-                : mode === "signup"
-                  ? "سجّل بريد المالك أو أحد أعضاء الفريق المدعوين. الحسابات العامة لا تمنح صلاحيات الإدارة."
-                  : "سنرسل لك رابطاً آمناً لإعادة تعيين كلمة المرور عبر بريدك."}
+              {mode === "login" ? "سجّل الدخول ببريدك المصرّح به لإدارة المتجر." : mode === "signup" ? "سجّل بريد المالك أو أحد أعضاء الفريق المدعوين." : mode === "reset" ? "سنرسل لك رابطاً آمناً لإعادة تعيين كلمة المرور عبر بريدك." : "اختر كلمة مرور جديدة وآمنة لحسابك."}
             </p>
           </div>
 
-          {mode !== "reset" && (
+          {(mode === "login" || mode === "signup") && (
             <div className="mb-5 grid grid-cols-2 gap-1 rounded-full border border-ink/12 bg-plaster/70 p-1">
               <button
                 type="button"
@@ -351,6 +372,22 @@ export function AdminLogin() {
             </form>
           )}
 
+          {mode === "new-password" && (
+            <form onSubmit={e => void onSubmitNewPassword(e)} className="space-y-4">
+              <div>
+                <label className="mb-1.5 block text-[13px] font-medium text-ink">كلمة المرور الجديدة</label>
+                <AdminInput type="password" dir="ltr" autoComplete="new-password" placeholder="8 أحرف على الأقل" value={password} onChange={e => setPassword(e.target.value)} required />
+              </div>
+              <div>
+                <label className="mb-1.5 block text-[13px] font-medium text-ink">تأكيد كلمة المرور</label>
+                <AdminInput type="password" dir="ltr" autoComplete="new-password" placeholder="أعد كتابة كلمة المرور" value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} required />
+              </div>
+              <button type="submit" disabled={loading} className="w-full rounded-full bg-ink px-5 py-3 text-[15px] font-medium text-paper disabled:opacity-60">
+                {loading ? "جاري حفظ كلمة المرور…" : "حفظ كلمة المرور الجديدة"}
+              </button>
+            </form>
+          )}
+
           {mode === "reset" && (
             <form onSubmit={e => void onSubmitReset(e)} className="space-y-4">
               <div>
@@ -387,7 +424,7 @@ export function AdminLogin() {
             </form>
           )}
 
-          {mode !== "reset" && (
+          {(mode === "login" || mode === "signup") && (
             <>
               <div className="my-5 flex items-center gap-3 text-[12px] text-ink-soft">
                 <span className="h-px flex-1 bg-ink/12" />
