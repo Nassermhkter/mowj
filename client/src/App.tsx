@@ -27,6 +27,12 @@ function RouteLoading() {
 function Router() {
   const [loc, go] = useLocation();
   useEffect(() => {
+    const recoveryHash = window.location.hash.includes("type=recovery");
+    const recoveryCode = new URLSearchParams(window.location.search).has("code");
+    if ((recoveryHash || recoveryCode) && loc !== "/admin") {
+      go("/admin", { replace: true });
+      return;
+    }
     if (loc !== "/") return;
     const back = takeReturn();
     if (back) go(back, { replace: true });
